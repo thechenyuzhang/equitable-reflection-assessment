@@ -1,0 +1,4 @@
+pyautogen>=0.4.0
+tiktoken
+openai
+python-dotenv 
