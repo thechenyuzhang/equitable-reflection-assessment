@@ -15,30 +15,49 @@ def load_human_grading_files(human_annotated_dir):
     Returns:
         dict: Dictionary with class as key and list of grader dataframes as value
     """
+    if not os.path.exists(human_annotated_dir):
+        raise FileNotFoundError(f"Directory {human_annotated_dir} not found")
+    
     grading_files = glob.glob(os.path.join(human_annotated_dir, "*grading*.csv"))
+    
+    if not grading_files:
+        raise FileNotFoundError(f"No grading files found in {human_annotated_dir}")
     
     class_data = defaultdict(list)
     
     for file_path in grading_files:
-        # Extract class and grader info from filename
-        filename = os.path.basename(file_path)
-        parts = filename.split('-')
-        
-        if len(parts) >= 3:
-            grader = parts[0]  # grader1, grader2, grader3
-            task_type = parts[1]  # grading
-            class_info = parts[2].replace('.csv', '')  # class1, class6, class12
+        try:
+            # Extract class and grader info from filename
+            filename = os.path.basename(file_path)
+            parts = filename.split('-')
             
-            # Load the CSV file
-            df = pd.read_csv(file_path)
-            
-
-            
-            # Add metadata columns
-            df['grader'] = grader
-            df['class'] = class_info
-            
-            class_data[class_info].append(df)
+            if len(parts) >= 3:
+                grader = parts[0]  # grader1, grader2, grader3
+                task_type = parts[1]  # grading
+                class_info = parts[2].replace('.csv', '')  # class1, class6, class12
+                
+                # Load the CSV file
+                df = pd.read_csv(file_path)
+                
+                # Validate required columns exist
+                required_columns = ['student-uuid', 'reflection', 'concept_understanding_score', 
+                                  'real_world_application_score', 'reflection_questions_score', 
+                                  'clarity_communication_score']
+                missing_columns = [col for col in required_columns if col not in df.columns]
+                if missing_columns:
+                    print(f"Warning: Missing columns in {filename}: {missing_columns}")
+                    continue
+                
+                # Add metadata columns
+                df['grader'] = grader
+                df['class'] = class_info
+                
+                class_data[class_info].append(df)
+            else:
+                print(f"Warning: Skipping {filename} - unexpected filename format")
+        except Exception as e:
+            print(f"Error loading {file_path}: {e}")
+            continue
     
     return class_data
 
@@ -65,16 +84,14 @@ def calculate_majority_vote_scores(class_data):
         # Combine all grader data for this class
         combined_df = pd.concat(grader_dfs, ignore_index=True)
         
-        # Group by student_id and calculate majority vote for each score column
+        # Group by student-uuid and calculate majority vote for each score column
         majority_vote_data = []
         
-        for student_id in combined_df['student_id'].unique():
-            student_data = combined_df[combined_df['student_id'] == student_id]
+        for student_uuid in combined_df['student-uuid'].unique():
+            student_data = combined_df[combined_df['student-uuid'] == student_uuid]
             
             # Get the reflection text (should be the same across graders)
             reflection = student_data['reflection'].iloc[0]
-            
-
             
             # Calculate majority vote for each score column
             majority_scores = {}
@@ -87,25 +104,24 @@ def calculate_majority_vote_scores(class_data):
                     except statistics.StatisticsError:
                         # If no clear mode (e.g., [1,2,3]), use median
                         majority_score = statistics.median(scores)
+                        print(f"Warning: No clear majority for {student_uuid} in {col}, using median: {majority_score}")
                     majority_scores[col] = majority_score
                 elif len(scores) == 1:
                     # Only one grader scored this
                     majority_scores[col] = scores[0]
+                    print(f"Warning: Only one grader scored {student_uuid} in {col}: {scores[0]}")
                 else:
                     # No scores available
                     majority_scores[col] = np.nan
+                    print(f"Warning: No scores available for {student_uuid} in {col}")
             
             majority_vote_data.append({
-                'student_id': student_id,
+                'student-uuid': student_uuid,
                 'reflection': reflection,
                 **majority_scores
             })
-            
-
         
         majority_votes[class_name] = pd.DataFrame(majority_vote_data)
-        
-
     
     return majority_votes
 
@@ -119,7 +135,21 @@ def load_ai_scores(ai_file_path):
     Returns:
         dict: Dictionary with class as key and AI scores dataframe as value
     """
-    ai_df = pd.read_csv(ai_file_path)
+    if not os.path.exists(ai_file_path):
+        raise FileNotFoundError(f"AI file {ai_file_path} not found")
+    
+    try:
+        ai_df = pd.read_csv(ai_file_path)
+    except Exception as e:
+        raise Exception(f"Error reading AI file {ai_file_path}: {e}")
+    
+    # Validate required columns exist
+    required_columns = ['student-uuid', 'concept_understanding_score', 
+                       'real_world_application_score', 'reflection_questions_score', 
+                       'clarity_communication_score']
+    missing_columns = [col for col in required_columns if col not in ai_df.columns]
+    if missing_columns:
+        raise ValueError(f"Missing required columns in AI file: {missing_columns}")
     
     # Extract class from student-uuid (e.g., "class1-student1" -> "class1")
     ai_df['class'] = ai_df['student-uuid'].str.extract(r'(class\d+)')
@@ -132,6 +162,56 @@ def load_ai_scores(ai_file_path):
             ai_scores_by_class[class_name] = class_data
     
     return ai_scores_by_class
+
+def collect_individual_errors(human_scores, ai_scores, score_columns):
+    """
+    Collect individual errors between human and AI scores for all categories.
+    
+    Args:
+        human_scores (pd.DataFrame): Human majority-vote scores
+        ai_scores (pd.DataFrame): AI-generated scores
+        score_columns (list): List of score column names
+        
+    Returns:
+        dict: Dictionary with category as key and list of errors as value
+    """
+    individual_errors = defaultdict(list)
+    
+    # Convert student-uuid to string for consistent matching
+    human_scores = human_scores.copy()
+    ai_scores = ai_scores.copy()
+    human_scores['student-uuid'] = human_scores['student-uuid'].astype(str)
+    ai_scores['student-uuid'] = ai_scores['student-uuid'].astype(str)
+    
+    # Get sets of student UUIDs for validation
+    human_uuids = set(human_scores['student-uuid'])
+    ai_uuids = set(ai_scores['student-uuid'])
+    
+    # Check for missing matches
+    missing_in_ai = human_uuids - ai_uuids
+    missing_in_human = ai_uuids - human_uuids
+    
+    if missing_in_ai:
+        print(f"Warning: {len(missing_in_ai)} human students not found in AI data: {list(missing_in_ai)[:5]}...")
+    if missing_in_human:
+        print(f"Warning: {len(missing_in_human)} AI students not found in human data: {list(missing_in_human)[:5]}...")
+    
+    for col in score_columns:
+        for idx, human_row in human_scores.iterrows():
+            student_uuid = human_row['student-uuid']
+            
+            # Find corresponding AI score
+            ai_row = ai_scores[ai_scores['student-uuid'] == student_uuid]
+            
+            if not ai_row.empty:
+                ai_score = ai_row[col].iloc[0]
+                human_score = human_row[col]
+                
+                if pd.notna(ai_score) and pd.notna(human_score):
+                    error = abs(ai_score - human_score)
+                    individual_errors[col].append(error)
+    
+    return individual_errors
 
 def calculate_mae(human_scores, ai_scores, score_columns, class_name):
     """
@@ -147,40 +227,22 @@ def calculate_mae(human_scores, ai_scores, score_columns, class_name):
         dict: Dictionary with MAE per category and overall
     """
     mae_results = {}
-    all_errors = []
     
+    # Collect individual errors using the helper function
+    individual_errors = collect_individual_errors(human_scores, ai_scores, score_columns)
+    
+    # Calculate MAE for each category
     for col in score_columns:
-        errors = []
-        
-        # Match human and AI scores by constructing the student-uuid
-        for idx, human_row in human_scores.iterrows():
-            student_id = human_row['student_id']
-            
-            # Debug: Check what student_id we're getting
-            print(f"Processing student_id: {student_id} (type: {type(student_id)})")
-            
-            # Construct the AI student-uuid: class_name + "-student" + student_id
-            ai_student_uuid = f"{class_name}-student{student_id}"
-            print(f"ai_student_uuid: {ai_student_uuid}")
-            
-            # Find corresponding AI score
-            ai_row = ai_scores[ai_scores['student-uuid'] == ai_student_uuid]
-            
-            if not ai_row.empty:
-                ai_score = ai_row[col].iloc[0]
-                human_score = human_row[col]
-                
-                if pd.notna(ai_score) and pd.notna(human_score):
-                    error = abs(ai_score - human_score)
-                    errors.append(error)
-                    all_errors.append(error)
-        
-        if errors:
-            mae_results[col] = np.mean(errors)
+        if individual_errors[col]:
+            mae_results[col] = np.mean(individual_errors[col])
         else:
             mae_results[col] = np.nan
     
     # Calculate overall MAE
+    all_errors = []
+    for errors in individual_errors.values():
+        all_errors.extend(errors)
+    
     if all_errors:
         mae_results['overall'] = np.mean(all_errors)
     else:
@@ -231,8 +293,6 @@ def main():
             print(f"Human scores: {len(human_scores)} students")
             print(f"AI scores: {len(ai_scores)} students")
             
-
-            
             mae_results = calculate_mae(human_scores, ai_scores, score_columns, class_name)
             class_mae_results[class_name] = mae_results
             
@@ -265,24 +325,12 @@ def main():
             human_scores = majority_votes[class_name]
             ai_scores = ai_scores_by_class[class_name]
             
-            # Collect individual errors using the same matching logic
-            for col in score_columns:
-                for idx, human_row in human_scores.iterrows():
-                    student_id = human_row['student_id']
-                    
-                    # Construct the AI student-uuid: class_name + "-student" + student_id
-                    ai_student_uuid = f"{class_name}-student{student_id}"
-                    
-                    # Find corresponding AI score
-                    ai_row = ai_scores[ai_scores['student-uuid'] == ai_student_uuid]
-                    
-                    if not ai_row.empty:
-                        ai_score = ai_row[col].iloc[0]
-                        human_score = human_row[col]
-                        
-                        if pd.notna(ai_score) and pd.notna(human_score):
-                            error = abs(ai_score - human_score)
-                            all_individual_errors[col].append(error)
+            # Collect individual errors using the helper function
+            class_errors = collect_individual_errors(human_scores, ai_scores, score_columns)
+            
+            # Aggregate errors across all classes
+            for col, errors in class_errors.items():
+                all_individual_errors[col].extend(errors)
     
     # Calculate pooled MAE for each category
     for col in score_columns:
