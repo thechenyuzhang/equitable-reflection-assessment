@@ -1,0 +1,13 @@
+class,score_dimension,human_human_icc,human_ai_icc
+class6,concept_understanding_score,0.4761194029850746,0.3094629156010232
+class6,real_world_application_score,0.4787234042553194,0.40368098159509197
+class6,reflection_questions_score,0.5788561525129985,0.5344827586206897
+class6,clarity_communication_score,0.04911955514365142,0.39595959595959607
+class1,concept_understanding_score,0.19021310181531167,0.4635761589403974
+class1,real_world_application_score,0.38483844241922105,0.5552941176470586
+class1,reflection_questions_score,0.4529025191675795,0.3874813710879284
+class1,clarity_communication_score,0.26958955223880604,0.21454545454545423
+class12,concept_understanding_score,1.0,0.1428571428571432
+class12,real_world_application_score,1.0,0.5033881897386251
+class12,reflection_questions_score,1.0,0.5504994450610432
+class12,clarity_communication_score,1.0,0.459016393442623
