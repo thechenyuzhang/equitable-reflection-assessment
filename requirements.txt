@@ -3,3 +3,4 @@ tiktoken
 openai
 python-dotenv 
 pandas
+scipy
