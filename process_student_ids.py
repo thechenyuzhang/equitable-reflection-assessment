@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Script to process CSV files in the human_annotated folder and update student_id column.
-For each CSV file, extracts the class number from the filename and updates the student_id
-column to follow the format: {class_name_from_file_name}-student{student_id}
+Script to process CSV files in the human_annotated folder and update student-uuid column.
+For each CSV file, extracts the class number from the filename and updates the student-uuid
+column to follow the format: {class_name_from_file_name}-student{student-uuid}
 """
 
 import os
@@ -26,24 +26,24 @@ def extract_class_number(filename):
 
 def process_csv_file(file_path):
     """
-    Process a single CSV file and update the student_id column
+    Process a single CSV file and update the student-uuid column
     """
     try:
         # Read the CSV file
         df = pd.read_csv(file_path)
         
-        # Check if student_id column exists
-        if 'student_id' not in df.columns:
-            print(f"Warning: No 'student_id' column found in {file_path}")
+        # Check if student-uuid column exists
+        if 'student-uuid' not in df.columns:
+            print(f"Warning: No 'student-uuid' column found in {file_path}")
             return False
         
         # Extract class name from filename
         filename = os.path.basename(file_path)
         class_name = extract_class_number(filename)
         
-        # Update student_id column
-        # Convert student_id to string and format as {class_name}-student{student_id}
-        df['student_id'] = df['student_id'].astype(str).apply(
+        # Update student-uuid column
+        # Convert student-uuid to string and format as {class_name}-student{student-uuid}
+        df['student-uuid'] = df['student-uuid'].astype(str).apply(
             lambda x: f"{class_name}-student{x}"
         )
         
