@@ -114,6 +114,8 @@ The system now saves comprehensive logs in text format (`feedback_logs/`) contai
 - `python demo.py --simple` - Quick test
 - `python process_reflections.py` - Process CSV file with reflections
 - `python setup_env.py` - Interactive environment setup
+- `python measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
+- `python measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
 
 ## Virtual Environment
 
@@ -143,6 +145,8 @@ Based on recent research showing:
 - `demo.py` - Demonstration scripts
 - `batch_processor.py` - Batch processing utility
 - `setup_env.py` - Environment setup
+- `measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
+- `measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
 - `requirements.txt` - Dependencies
 
 ## Contributing
