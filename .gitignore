@@ -55,7 +55,6 @@ logs/
 
 # Output files
 batch_results/
-*.csv
 *.json
 !sample_reflections.csv
 

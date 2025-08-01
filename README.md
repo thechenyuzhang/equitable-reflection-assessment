@@ -84,6 +84,30 @@ OPENAI_TIMEOUT=60
 Student Reflection → Evaluator → [4 Parallel Critics] → Aggregator → Final Reviewer (optional)
 ```
 
+## Project Structure
+
+```
+equitable-reflection-assessment/
+├── hybrid_feedback_system.py    # Main feedback system implementation
+├── config.py                    # Configuration management
+├── demo.py                      # Demonstration scripts
+├── batch_processor.py           # Batch processing utility
+├── setup_env.py                 # Environment setup
+├── measure_feedback_with_tokens.py      # Performance testing
+├── measure_time_direct_scoring.py       # Benchmarking
+├── requirements.txt             # Dependencies
+├── analysis/                    # Evaluation and assessment tools
+│   ├── calculate_mae.py         # MAE calculation script
+│   ├── human_annotated/         # Human grading files
+│   │   ├── grader1-grading-class1.csv
+│   │   ├── grader2-grading-class1.csv
+│   │   ├── grader3-grading-class1.csv
+│   │   └── ... (similar for class6, class12)
+│   └── data/                    # AI-generated scores
+│       └── llm_output_used_by_human_raters.csv
+└── feedback_logs/               # System output logs
+```
+
 ## Logging Format
 
 The system now saves comprehensive logs in text format (`feedback_logs/`) containing:
@@ -116,6 +140,7 @@ The system now saves comprehensive logs in text format (`feedback_logs/`) contai
 - `python setup_env.py` - Interactive environment setup
 - `python measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
 - `python measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
+- `python analysis/calculate_mae.py` - Calculate MAE between AI and human scores
 
 ## Virtual Environment
 
@@ -148,6 +173,42 @@ Based on recent research showing:
 - `measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
 - `measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
 - `requirements.txt` - Dependencies
+
+## Analysis
+
+The `analysis/` folder contains evaluation and assessment tools:
+
+### Data Structure
+
+- `analysis/human_annotated/` - Human-annotated grading files from 3 graders per class
+  - Files follow pattern: `grader{1,2,3}-grading-class{1,6,12}.csv`
+  - Contains scores for 4 rubric dimensions: concept understanding, real-world application, reflection questions, clarity/communication
+- `analysis/data/` - AI-generated scores and outputs
+  - `llm_output_used_by_human_raters.csv` - AI-generated scores for comparison
+
+### MAE Calculation
+
+- `analysis/calculate_mae.py` - Calculates Mean Absolute Error (MAE) between AI and human scores
+  - Processes all grading files automatically
+  - Calculates majority-vote human scores from 3 graders
+  - Provides MAE per category and overall across all classes
+  - Outputs results to console and saves to `mae_results.csv`
+
+### Running Analysis
+
+```bash
+cd analysis
+python calculate_mae.py
+```
+
+The script will:
+
+1. Load all human grading files (3 graders × 3 classes)
+2. Calculate majority-vote human scores for each reflection
+3. Load AI-generated scores from the data file
+4. Calculate MAE for each rubric dimension and overall
+5. Display results by class and across all classes
+6. Save detailed results to `mae_results.csv`
 
 ## Contributing
 
