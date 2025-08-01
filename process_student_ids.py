@@ -24,7 +24,7 @@ def extract_class_number(filename):
     else:
         raise ValueError(f"Could not extract class number from filename: {filename}")
 
-def process_csv_file(file_path):
+def process_csv_file(file_path, output_dir):
     """
     Process a single CSV file and update the student-uuid column
     """
@@ -47,10 +47,14 @@ def process_csv_file(file_path):
             lambda x: f"{class_name}-student{x}"
         )
         
-        # Save the updated CSV file (overwrite the original)
-        df.to_csv(file_path, index=False)
+        # Create output path in the processed directory
+        output_path = output_dir / filename
+        
+        # Save the updated CSV file to the processed directory
+        df.to_csv(output_path, index=False)
         
         print(f"✓ Processed {filename}: Updated {len(df)} student IDs to format '{class_name}-student{{id}}'")
+        print(f"  Saved to: {output_path}")
         return True
         
     except Exception as e:
@@ -64,10 +68,17 @@ def main():
     # Path to the human_annotated folder
     human_annotated_dir = Path("analysis/human_annotated")
     
-    # Check if directory exists
+    # Path to the processed folder
+    processed_dir = Path("analysis/processed")
+    
+    # Check if source directory exists
     if not human_annotated_dir.exists():
         print(f"Error: Directory {human_annotated_dir} does not exist")
         return
+    
+    # Create processed directory if it doesn't exist
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    print(f"Output directory: {processed_dir}")
     
     # Find all CSV files in the directory
     csv_files = list(human_annotated_dir.glob("*.csv"))
@@ -87,7 +98,7 @@ def main():
     failed = 0
     
     for csv_file in csv_files:
-        if process_csv_file(csv_file):
+        if process_csv_file(csv_file, processed_dir):
             successful += 1
         else:
             failed += 1
@@ -95,6 +106,7 @@ def main():
     print(f"\nProcessing complete!")
     print(f"✓ Successfully processed: {successful} files")
     print(f"✗ Failed to process: {failed} files")
+    print(f"Processed files saved to: {processed_dir}")
 
 if __name__ == "__main__":
     main() 
