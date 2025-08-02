@@ -11,6 +11,23 @@ Multi-agent system that generates comprehensive feedback through:
 3. **Aggregator** - Merges feedback into coherent final response
 4. **Optional Reflexion** - Final confidence check
 
+## Human-Annotated Student Reflections
+
+The student reflections with human grader annotations can be found in the `analysis/human_annotated/` folder. This folder contains:
+
+- **Grading files**: Individual grader scores for each class (classes 1, 6, and 12)
+
+  - `grader1-grading-class{1,6,12}.csv` - Grader 1's scores
+  - `grader2-grading-class{1,6,12}.csv` - Grader 2's scores
+  - `grader3-grading-class{1,6,12}.csv` - Grader 3's scores
+
+- **Feedback rating files**: Human grader evaluations of feedback quality
+  - `grader1-feedback-rating-class{1,6,12}.csv` - Grader 1's feedback ratings
+  - `grader2-feedback-rating-class{1,6,12}.csv` - Grader 2's feedback ratings
+  - `grader3-feedback-rating-class{1,6,12}.csv` - Grader 3's feedback ratings
+
+These files provide the ground truth data for evaluating the performance of the AI feedback system against human expert assessments.
+
 ## Quick Start
 
 ```bash
@@ -23,192 +40,203 @@ python -m venv venv
 source venv/bin/activate  # macOS/Linux
 # venv\Scripts\activate   # Windows
 
-# Install and configure
+# Install dependencies
 pip install -r requirements.txt
-python setup_env.py  # Interactive API key setup
 
-# Run demo
-python demo.py
-```
-
-## Usage
-
-### Basic Usage
-
-```python
-from hybrid_feedback_system import HybridFeedbackSystem
-
-feedback_system = HybridFeedbackSystem()
-feedback = feedback_system.generate_feedback("Student reflection text...")
-print(feedback)
-```
-
-### With Rubric Context
-
-```python
-rubric = "Assessment: Depth (30%), Concepts (25%), Growth (25%), Clarity (20%)"
-feedback = feedback_system.generate_feedback(student_text, rubric)
-```
-
-### With Confidence Check
-
-```python
-result = feedback_system.generate_feedback_with_reflexion(student_text, rubric)
-print(f"Confidence: {result['confidence']}")
-```
-
-## Configuration
-
-Create a `.env` file:
-
-```bash
-OPENAI_API_KEY=your_api_key_here
-OPENAI_MODEL=gpt-4o-mini
-OPENAI_TEMPERATURE=0.3
-OPENAI_MAX_TOKENS=800
-OPENAI_TIMEOUT=60
-```
-
-## Key Features
-
-- **Parallel Processing**: Independent critics for diverse perspectives
-- **Structured Output**: JSON-formatted responses for easy parsing
-- **Token Budgeting**: Final feedback ≤220 words
-- **Equity-First**: Built-in bias detection and inclusive language
-- **Fail-Safe**: Graceful error handling and validation
-- **Comprehensive Logging**: Text-based logs with all intermediate feedbacks
-
-## Architecture
-
-```
-Student Reflection → Evaluator → [4 Parallel Critics] → Aggregator → Final Reviewer (optional)
+# Set up environment variables
+# Create a .env file with your OpenAI API key
+echo "OPENAI_API_KEY=your_api_key_here" > .env
 ```
 
 ## Project Structure
 
 ```
 equitable-reflection-assessment/
-├── hybrid_feedback_system.py    # Main feedback system implementation
-├── config.py                    # Configuration management
-├── demo.py                      # Demonstration scripts
-├── batch_processor.py           # Batch processing utility
-├── setup_env.py                 # Environment setup
-├── measure_feedback_with_tokens.py      # Performance testing
-├── measure_time_direct_scoring.py       # Benchmarking
-├── requirements.txt             # Dependencies
-├── analysis/                    # Evaluation and assessment tools
-│   ├── calculate_mae.py         # MAE calculation script
-│   ├── human_annotated/         # Human grading files
-│   │   ├── grader1-grading-class1.csv
-│   │   ├── grader2-grading-class1.csv
-│   │   ├── grader3-grading-class1.csv
-│   │   └── ... (similar for class6, class12)
-│   └── data/                    # AI-generated scores
-│       └── llm_output_used_by_human_raters.csv
-└── feedback_logs/               # System output logs
+├── README.md                           # This file
+├── requirements.txt                    # Python dependencies
+├── .gitignore                         # Git ignore rules
+├── .env                               # Environment variables (create this)
+│
+├── Core System Files
+├── hybrid_feedback_system.py          # Main feedback system implementation
+├── process_reflections.py             # Process CSV files with reflections
+├── measure_feedback_with_tokens.py    # Performance testing with token tracking
+├── measure_time_direct_scoring.py     # Benchmarking direct vs hybrid scoring
+│
+├── Student Data Processing
+├── extract_unique_student_uuids.py    # Extract unique student identifiers
+├── process_student_ids.py             # Process student ID data
+├── print_student_ids.py               # Print student ID information
+├── check_student_uuids.py             # Validate student UUIDs
+│
+├── Data Files
+├── student-reflections.csv            # Raw student reflection data
+├── student-reflections-scores-only.csv # Student reflections with scores
+├── student-reflections-with-feedback.csv # Student reflections with feedback
+├── multiple_scores_result.csv         # Multiple scoring results
+├── multiple_scores_result.json        # Multiple scoring results (JSON)
+├── single_score_result.csv            # Single scoring results
+├── single_score_result.json           # Single scoring results (JSON)
+│
+├── analysis/                          # Evaluation and assessment tools
+│   ├── calculate_mae.py               # Mean Absolute Error calculation
+│   ├── calculate_icc.py               # Intraclass Correlation Coefficient
+│   ├── calculate_qwk.py               # Quadratic Weighted Kappa
+│   ├── calculate_fairness_disparity.py # Fairness and disparity analysis
+│   ├── calculate_feedback_usefulness.py # Feedback usefulness evaluation
+│   ├── grading_helpers.py             # Helper functions for grading
+│   │
+│   ├── Results Files
+│   ├── mae_results.csv                # MAE calculation results
+│   ├── icc_results.csv                # ICC calculation results
+│   ├── qwk_results.csv                # QWK calculation results
+│   ├── fairness_disparity_results.csv # Fairness analysis results
+│   ├── feedback_usefulness_results.csv # Feedback usefulness results
+│   ├── feedback_usefulness_class_results.csv # Class-level feedback results
+│   ├── feedback_usefulness_individual_data.csv # Individual feedback data
+│   │
+│   ├── human_annotated/               # Human grading files
+│   │   ├── grader1-grading-class1.csv # Grader 1 scores for class 1
+│   │   ├── grader2-grading-class1.csv # Grader 2 scores for class 1
+│   │   ├── grader3-grading-class1.csv # Grader 3 scores for class 1
+│   │   ├── grader1-grading-class6.csv # Grader 1 scores for class 6
+│   │   ├── grader2-grading-class6.csv # Grader 2 scores for class 6
+│   │   ├── grader3-grading-class6.csv # Grader 3 scores for class 6
+│   │   ├── grader1-grading-class12.csv # Grader 1 scores for class 12
+│   │   ├── grader2-grading-class12.csv # Grader 2 scores for class 12
+│   │   ├── grader3-grading-class12.csv # Grader 3 scores for class 12
+│   │   ├── grader1-feedback-rating-class1.csv # Grader 1 feedback ratings
+│   │   ├── grader2-feedback-rating-class1.csv # Grader 2 feedback ratings
+│   │   ├── grader3-feedback-rating-class1.csv # Grader 3 feedback ratings
+│   │   ├── grader1-feedback-rating-class6.csv # Grader 1 feedback ratings
+│   │   ├── grader2-feedback-rating-class6.csv # Grader 2 feedback ratings
+│   │   ├── grader3-feedback-rating-class6.csv # Grader 3 feedback ratings
+│   │   ├── grader1-feedback-rating-class12.csv # Grader 1 feedback ratings
+│   │   ├── grader2-feedback-rating-class12.csv # Grader 2 feedback ratings
+│   │   └── grader3-feedback-rating-class12.csv # Grader 3 feedback ratings
+│   │
+│   ├── data/                          # AI-generated data
+│   │   └── llm_output_used_by_human_raters.csv # AI-generated scores for comparison
+│   │
+│   ├── raw_human_annotated/           # Raw human annotation data
+│   └── human_annotated/               # Processed human annotation data
+│
+├── feedback_logs/                     # System output logs
+│   ├── class1-student1_20250729_115715.txt # Feedback logs for each student
+│   ├── class1-student2_20250729_115742.txt # (90 total log files)
+│   ├── class1-student3_20250729_115805.txt # Format: class{1,6,12}-student{1-30}_timestamp.txt
+│   ├── ...                            # Additional student feedback logs
+│   ├── class6-student1_20250729_120842.txt
+│   ├── ...                            # Class 6 student logs
+│   ├── class12-student1_20250729_122044.txt
+│   └── ...                            # Class 12 student logs
+│
+└── venv/                              # Python virtual environment
 ```
 
-## Logging Format
+## How to Run
 
-The system now saves comprehensive logs in text format (`feedback_logs/`) containing:
+### 1. Environment Setup
 
-- **Original Reflection**: The student's input text
-- **Final Feedback**: The aggregated feedback delivered to the student
-- **Confidence Assessment**: Quality check results and suggestions
-- **Complete Conversation Flow**: All messages exchanged between agents
-- **Agent-Specific Feedbacks**: Individual contributions from each agent:
-  - Evaluator: Initial assessment and feedback
-  - Equity Monitor: Bias detection and inclusive language suggestions
-  - Metacognitive Coach: Reflective questions for deeper thinking
-  - Aggregator: Final coherent feedback synthesis
+```bash
+# Clone the repository
+git clone <repository-url>
+cd equitable-reflection-assessment
 
-### Agent Roles
+# Create and activate virtual environment
+python -m venv venv
+source venv/bin/activate  # macOS/Linux
+# venv\Scripts\activate   # Windows
 
-- **Evaluator**: Analyzes work, provides structured feedback
-- **Equity Monitor**: Flags bias and representation issues
-- **Ethical Guardian**: Reviews privacy and policy compliance
-- **Metacognitive Coach**: Adds reflective questions
-- **Motivator**: Ensures encouraging tone and growth mindset
-- **Aggregator**: Merges feedback into coherent paragraph
-- **Final Reviewer**: Confidence check ("CONFIDENT" or "REVISE")
+# Install dependencies
+pip install -r requirements.txt
+```
 
-## Available Scripts
+### 2. Configuration
 
-- `python demo.py` - Full demonstration with examples
-- `python demo.py --simple` - Quick test
-- `python process_reflections.py` - Process CSV file with reflections
-- `python setup_env.py` - Interactive environment setup
-- `python measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
-- `python measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
-- `python analysis/calculate_mae.py` - Calculate MAE between AI and human scores
+Create a `.env` file in the root directory:
 
-## Virtual Environment
+```bash
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_TEMPERATURE=0.3
+OPENAI_MAX_TOKENS=800
+OPENAI_TIMEOUT=60
+```
 
-**Activate**: `source venv/bin/activate` (macOS/Linux) or `venv\Scripts\activate` (Windows)
-**Deactivate**: `deactivate`
-**Remove**: `rm -rf venv` (macOS/Linux) or `rmdir /s venv` (Windows)
+### 3. Available Scripts
 
-## Troubleshooting
+#### Core System Scripts
 
-**Import errors**: Activate virtual environment and reinstall: `pip install -r requirements.txt`
-**API key issues**: Run `python setup_env.py` to configure
-**Virtual env problems**: Deactivate and reactivate: `deactivate && source venv/bin/activate`
+```bash
+# Process CSV files with student reflections
+python process_reflections.py
 
-## Research Context
+# Performance testing with token tracking
+python measure_feedback_with_tokens.py
 
-Based on recent research showing:
+# Benchmark direct vs hybrid scoring
+python measure_time_direct_scoring.py
+```
 
-- **Hybrid graphs** capture best of sequential and parallel approaches
-- **Two-hop regeneration** halves hallucination and toxicity rates
-- **Independent critics** provide diversity while maintaining coherence
-- **Parallel processing** keeps latency under 3× sequential chains
+#### Student Data Processing Scripts
 
-## Files
+```bash
+# Extract unique student UUIDs
+python extract_unique_student_uuids.py
 
-- `hybrid_feedback_system.py` - Main implementation
-- `config.py` - Configuration management
-- `demo.py` - Demonstration scripts
-- `batch_processor.py` - Batch processing utility
-- `setup_env.py` - Environment setup
-- `measure_feedback_with_tokens.py` - Performance testing with token tracking and cost estimation
-- `measure_time_direct_scoring.py` - Benchmark direct scoring vs. hybrid system performance
-- `requirements.txt` - Dependencies
+# Process student ID data
+python process_student_ids.py
 
-## Analysis
+# Print student ID information
+python print_student_ids.py
 
-The `analysis/` folder contains evaluation and assessment tools:
+# Validate student UUIDs
+python check_student_uuids.py
+```
 
-### Data Structure
-
-- `analysis/human_annotated/` - Human-annotated grading files from 3 graders per class
-  - Files follow pattern: `grader{1,2,3}-grading-class{1,6,12}.csv`
-  - Contains scores for 4 rubric dimensions: concept understanding, real-world application, reflection questions, clarity/communication
-- `analysis/data/` - AI-generated scores and outputs
-  - `llm_output_used_by_human_raters.csv` - AI-generated scores for comparison
-
-### MAE Calculation
-
-- `analysis/calculate_mae.py` - Calculates Mean Absolute Error (MAE) between AI and human scores
-  - Processes all grading files automatically
-  - Calculates majority-vote human scores from 3 graders
-  - Provides MAE per category and overall across all classes
-  - Outputs results to console and saves to `mae_results.csv`
-
-### Running Analysis
+#### Analysis Scripts
 
 ```bash
 cd analysis
+
+# Calculate Mean Absolute Error between AI and human scores
 python calculate_mae.py
+
+# Calculate Intraclass Correlation Coefficient
+python calculate_icc.py
+
+# Calculate Quadratic Weighted Kappa
+python calculate_qwk.py
+
+# Analyze fairness and disparity
+python calculate_fairness_disparity.py
+
+# Evaluate feedback usefulness
+python calculate_feedback_usefulness.py
 ```
 
-The script will:
+### 5. Data Processing Workflow
 
-1. Load all human grading files (3 graders × 3 classes)
-2. Calculate majority-vote human scores for each reflection
-3. Load AI-generated scores from the data file
-4. Calculate MAE for each rubric dimension and overall
-5. Display results by class and across all classes
-6. Save detailed results to `mae_results.csv`
+1. **Load Student Data**: Use `student-reflections.csv` as input
+2. **Generate Feedback**: Run `process_reflections.py` to generate feedback
+3. **Analyze Results**: Use analysis scripts to evaluate performance
+4. **Review Logs**: Check `feedback_logs/` for detailed system outputs
+
+### 6. Virtual Environment Management
+
+```bash
+# Activate virtual environment
+source venv/bin/activate  # macOS/Linux
+# venv\Scripts\activate   # Windows
+
+# Deactivate virtual environment
+deactivate
+
+# Remove virtual environment (if needed)
+rm -rf venv  # macOS/Linux
+# rmdir /s venv  # Windows
+```
 
 ## Contributing
 
@@ -225,10 +253,10 @@ The script will:
 ## Citation
 
 ```
-@article{hybrid_feedback_2024,
-  title={Hybrid Multi-Agent Feedback Systems for Equitable Assessment},
+@article{anonymous_submission,
+  title={anonymous_submission},
   author={[Your Name]},
   journal={arXiv preprint},
-  year={2024}
+  year={2025}
 }
 ```
