@@ -46,6 +46,11 @@ pip install -r requirements.txt
 # Set up environment variables
 # Create a .env file with your OpenAI API key
 echo "OPENAI_API_KEY=your_api_key_here" > .env
+
+# Unzip data folders (required before running scripts)
+# The analysis/data and analysis/human_annotated folders are zipped for submission purposes
+unzip analysis/data.zip -d data/
+unzip analysis/human_annotated.zip -d human_annotated/
 ```
 
 ## Project Structure
