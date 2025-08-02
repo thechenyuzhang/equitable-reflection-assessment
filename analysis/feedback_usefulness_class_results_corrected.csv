@@ -1,0 +1,4 @@
+class,class_q_quality,class_std,total_observations,unique_samples,unique_graders
+class1,3.991,0.488,83,28,3
+class12,3.945,0.633,84,28,3
+class6,3.965,0.523,84,28,3

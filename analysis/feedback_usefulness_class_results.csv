@@ -1,0 +1,4 @@
+class,class_usefulness_score,class_std,class_sample_count,class_annotator_count
+class1,3.991,0.259,28,83
+class12,3.945,0.21,28,84
+class6,3.965,0.277,28,84
