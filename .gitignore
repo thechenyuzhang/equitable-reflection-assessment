@@ -91,3 +91,7 @@ celerybeat.pid
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+# Local development files
+.venv/
+.env
